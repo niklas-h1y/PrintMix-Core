@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AlignCenter, AlignLeft, ArrowLeft, ArrowRight, Bold, Check, ChevronDown,
   CircleHelp, Clipboard, Cloud, Download, FilePlus2, Grid3X3, Image,
@@ -39,6 +39,16 @@ function App() {
   const [rows, setRows] = useState(sampleRows);
   const [showDataTable, setShowDataTable] = useState(true);
   const [showPrintMixValues, setShowPrintMixValues] = useState(true);
+  const [pageImage, setPageImage] = useState("");
+  const [pageSize, setPageSize] = useState("A4");
+  const [titleBold, setTitleBold] = useState(true);
+  const [titleAlign, setTitleAlign] = useState<"left" | "center">("left");
+  const historyRef = useRef<{ pages: Page[]; rows: string[][] }[]>([]);
+  const futureRef = useRef<{ pages: Page[]; rows: string[][] }[]>([]);
+  const imageInputRef = useRef<HTMLInputElement>(null);
+  const recordHistory = () => { historyRef.current.push({ pages: structuredClone(pages), rows: structuredClone(rows) }); if (historyRef.current.length > 50) historyRef.current.shift(); futureRef.current = []; };
+  const undo = () => { const previous = historyRef.current.pop(); if (!previous) return; futureRef.current.push({ pages: structuredClone(pages), rows: structuredClone(rows) }); setPages(previous.pages); setRows(previous.rows); setSaved(false); };
+  const redo = () => { const next = futureRef.current.pop(); if (!next) return; historyRef.current.push({ pages: structuredClone(pages), rows: structuredClone(rows) }); setPages(next.pages); setRows(next.rows); setSaved(false); };
 
   useEffect(() => {
     const stored = localStorage.getItem("printmix-document");
@@ -56,6 +66,7 @@ function App() {
   const currentPage = pages.find((page) => page.id === activePage) ?? pages[0];
 
   const updateRowCell = (rowIndex: number, colIndex: number, value: string) => {
+    recordHistory();
     setRows((previous) => previous.map((row, index) =>
       index === rowIndex ? row.map((cell, column) => column === colIndex ? value : cell) : row
     ));
@@ -63,6 +74,7 @@ function App() {
   };
 
   const addPage = () => {
+    recordHistory();
     const id = Math.max(...pages.map((page) => page.id)) + 1;
     setPages([...pages, { id, name: `Page ${id}`, title: "New page", subtitle: "Add your content here." }]);
     setActivePage(id);
@@ -70,17 +82,18 @@ function App() {
   };
 
   const updatePage = (field: "title" | "subtitle", value: string) => {
+    recordHistory();
     setPages((previous) => previous.map((page) => page.id === activePage ? { ...page, [field]: value } : page));
     setSaved(false);
   };
 
   const saveLocally = () => {
-    localStorage.setItem("printmix-document", JSON.stringify({ documentName, pages, rows }));
+    localStorage.setItem("printmix-document", JSON.stringify({ documentName, pages, rows, pageImage, pageSize }));
     setSaved(true);
   };
 
   const exportProject = () => {
-    const payload = JSON.stringify({ app: "PrintMix", version: 1, documentName, pages, rows }, null, 2);
+    const payload = JSON.stringify({ app: "PrintMix", version: 1, documentName, pages, rows, pageImage, pageSize }, null, 2);
     const url = URL.createObjectURL(new Blob([payload], { type: "application/json" }));
     const anchor = document.createElement("a");
     anchor.href = url;
@@ -92,6 +105,11 @@ function App() {
   const addTextBlock = () => {
     updatePage("subtitle", currentPage.subtitle + "  New text block.");
   };
+
+  const addDataRow = () => { recordHistory(); setRows((previous) => [...previous, ["", "", "", "", ""]]); setSaved(false); };
+  const removeDataRow = () => { if (rows.length <= 1) return; recordHistory(); setRows((previous) => previous.slice(0, -1)); setSaved(false); };
+  const exportCsv = () => { const csv = [["ID","Question","Answer","Difficulty","Topic"], ...rows].map((row) => row.map((cell) => '"' + String(cell).replace(/"/g, '""') + '"').join(",")).join("\r\n"); const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); const anchor = document.createElement("a"); anchor.href = url; anchor.download = "printmix-data.csv"; anchor.click(); URL.revokeObjectURL(url); };
+  const loadImage = (file?: File) => { if (!file) return; if (!file.type.startsWith("image/")) { window.alert("Please choose an image file."); return; } const reader = new FileReader(); reader.onload = () => { setPageImage(String(reader.result)); setSaved(false); }; reader.readAsDataURL(file); };
 
   const insertPrintMixValue = (token: string) => {
     updatePage("subtitle", `${currentPage.subtitle} ${token}`.trim());
@@ -110,8 +128,8 @@ function App() {
           <span className="save-state"><span className={saved ? "status-dot" : "status-dot unsaved"} />{saved ? "All changes saved" : "Unsaved changes"}</span>
         </div>
         <div className="titlebar-actions">
-          <button className="icon-button" title="Undo"><Undo2 size={16} /></button>
-          <button className="icon-button" title="Redo"><Redo2 size={16} /></button>
+          <button className="icon-button" title="Undo" onClick={undo}><Undo2 size={16} /></button>
+          <button className="icon-button" title="Redo" onClick={redo}><Redo2 size={16} /></button>
           <button className="share-button" onClick={saveLocally}><Save size={15} /> Save</button>
           <button className="avatar">N</button>
         </div>
@@ -127,29 +145,44 @@ function App() {
           {ribbonTabs.map((name) => <button key={name} className={tab === name ? "ribbon-tab selected" : "ribbon-tab"} onClick={() => setTab(name)}>{name}</button>)}
         </div>
         <div className="ribbon-tools">
-          <div className="tool-group">
-            <button className="tool-button" onClick={addPage}><FilePlus2 size={18} /><span>New page</span></button>
-            <button className="tool-button" onClick={saveLocally}><Save size={18} /><span>Save</span></button>
-            <button className="tool-button" onClick={exportProject}><Download size={18} /><span>Export</span></button>
-          </div>
-          <div className="tool-separator" />
-          <div className="tool-group">
-            <button className="tool-button" onClick={addTextBlock}><Type size={18} /><span>Text</span></button>
-            <button className="tool-button" onClick={() => setShowDataTable(!showDataTable)}><Table2 size={18} /><span>{showDataTable ? "Hide table" : "Excel table"}</span></button>
-            <button className="tool-button" onClick={() => insertPrintMixValue("{{student.name}}")}><Sparkles size={18} /><span>PrintMix value</span></button>
-            <button className="tool-button" onClick={() => setShowGuides(!showGuides)}><Shapes size={18} /><span>Guides</span></button>
-            <button className="tool-button" onClick={() => setTab("Insert")}><Image size={18} /><span>Image</span></button>
-          </div>
-          <div className="tool-separator" />
-          <div className="tool-group compact-tools">
-            <button className="tool-button" title="Bold"><Bold size={17} /></button>
-            <button className="tool-button" title="Underline"><Underline size={17} /></button>
-            <button className="tool-button" title="Align left"><AlignLeft size={17} /></button>
-            <button className="tool-button" title="Align center"><AlignCenter size={17} /></button>
-            <button className="tool-button" title="Color"><Palette size={17} /></button>
-          </div>
-          <div className="ribbon-spacer" />
-          <button className="more-tools"><MoreHorizontal size={19} /></button>
+          {tab === "Home" && <div className="tool-group">
+            <button className="tool-button" onClick={addPage}><FilePlus2 size={18}/><span>New page</span></button>
+            <button className="tool-button" onClick={saveLocally}><Save size={18}/><span>Save</span></button>
+            <button className="tool-button" onClick={exportProject}><Download size={18}/><span>Export project</span></button>
+            <button className="tool-button" onClick={undo}><Undo2 size={18}/><span>Undo</span></button>
+            <button className="tool-button" onClick={redo}><Redo2 size={18}/><span>Redo</span></button>
+          </div>}
+          {tab === "Insert" && <div className="tool-group">
+            <button className="tool-button" onClick={addTextBlock}><Type size={18}/><span>Text block</span></button>
+            <button className="tool-button" onClick={() => setShowDataTable(true)}><Table2 size={18}/><span>Excel table</span></button>
+            <button className="tool-button" onClick={() => { setShowPrintMixValues(true); insertPrintMixValue("{{student.name}}"); }}><Sparkles size={18}/><span>PrintMix value</span></button>
+            <button className="tool-button" onClick={() => imageInputRef.current?.click()}><Image size={18}/><span>Insert image</span></button>
+            <input ref={imageInputRef} type="file" accept="image/*" hidden onChange={(event) => loadImage(event.target.files?.[0])}/>
+          </div>}
+          {tab === "Layout" && <div className="tool-group">
+            <button className="tool-button" onClick={() => setZoom(Math.max(50, zoom - 5))}><ZoomOut size={18}/><span>Zoom out</span></button>
+            <button className="tool-button" onClick={() => setZoom(Math.min(125, zoom + 5))}><ZoomIn size={18}/><span>Zoom in</span></button>
+            <button className="tool-button" onClick={() => setShowGrid(!showGrid)}><Grid3X3 size={18}/><span>Toggle grid</span></button>
+            <button className="tool-button" onClick={() => setShowGuides(!showGuides)}><Shapes size={18}/><span>Safe guides</span></button>
+            <label className="tool-button">Page size<select aria-label="Page size" value={pageSize} onChange={(event) => { setPageSize(event.target.value); setSaved(false); }}><option value="A4">A4</option><option value="A5">A5</option><option value="Letter">Letter</option></select></label>
+          </div>}
+          {tab === "Design" && <div className="tool-group">
+            <button className="tool-button" onClick={() => setTitleBold(!titleBold)}><Bold size={18}/><span>Toggle bold</span></button>
+            <button className="tool-button" onClick={() => setTitleAlign(titleAlign === "left" ? "center" : "left")}><AlignCenter size={18}/><span>Align title</span></button>
+            <button className="tool-button" onClick={() => setShowPrintMixValues(!showPrintMixValues)}><Sparkles size={18}/><span>Toggle fields</span></button>
+            <button className="tool-button" onClick={() => setShowDataTable(!showDataTable)}><Table2 size={18}/><span>Toggle table</span></button>
+          </div>}
+          {tab === "Data" && <div className="tool-group">
+            <button className="tool-button" onClick={addDataRow}><Plus size={18}/><span>Add row</span></button>
+            <button className="tool-button" onClick={removeDataRow} disabled={rows.length <= 1}><Undo2 size={18}/><span>Remove row</span></button>
+            <button className="tool-button" onClick={() => setShowDataTable(true)}><Table2 size={18}/><span>Show table</span></button>
+            <button className="tool-button" onClick={exportCsv}><Download size={18}/><span>Export CSV</span></button>
+          </div>}
+          {tab === "Print" && <div className="tool-group">
+            <button className="tool-button" onClick={() => window.print()}><Download size={18}/><span>Print / PDF</span></button>
+            <button className="tool-button" onClick={exportProject}><Save size={18}/><span>Export project</span></button>
+            <button className="tool-button" onClick={() => { setShowGuides(true); window.print(); }}><Check size={18}/><span>Print with guides</span></button>
+          </div>}
         </div>
       </section>
 
@@ -164,7 +197,7 @@ function App() {
             </button>)}
             <button className="add-page" onClick={addPage}><Plus size={15} /> Add page</button>
           </div>
-          <div className="sidebar-bottom"><button className="sidebar-link"><LayoutTemplate size={15} /> Templates</button><button className="sidebar-link"><Clipboard size={15} /> Assets</button></div>
+          <div className="sidebar-bottom"><button className="sidebar-link" onClick={() => { setTab("Design"); setShowGuides(true); }}><LayoutTemplate size={15} /> Templates / guides</button><button className="sidebar-link" onClick={() => { setTab("Insert"); imageInputRef.current?.click(); }}><Clipboard size={15} /> Assets / images</button></div>
         </aside>
 
         <section className="editor-area">
@@ -173,15 +206,15 @@ function App() {
             <div className="canvas-actions"><button className="canvas-action"><MousePointer2 size={15} /> Select</button><button className="canvas-action"><ArrowLeft size={15} /><ArrowRight size={15} /></button><span className="canvas-divider" /><button className="icon-button" onClick={() => setZoom(Math.max(50, zoom - 5))}><ZoomOut size={16} /></button><span className="zoom-label">{zoom}%</span><button className="icon-button" onClick={() => setZoom(Math.min(125, zoom + 5))}><ZoomIn size={16} /></button></div>
           </div>
 
-            <div className="canvas-stage">
+            <div className={showGrid ? "canvas-stage show-grid" : "canvas-stage"}>
               <div className="stage-ruler"><span>0</span><span>50</span><span>100</span><span>150 mm</span><span>200</span></div>
               <article className={showGuides ? "document-page with-guides" : "document-page"} style={{ transform: `scale(${zoom / 100})` }}>
                 <div className="page-topline"><span>PRINTMIX LEARNING SERIES</span><span>MATHEMATICS · 01</span></div>
                 <div className="worksheet-content">
                   <div className="worksheet-kicker">PRACTICE WORKSHEET</div>
-                  <h1 contentEditable suppressContentEditableWarning onBlur={(event) => updatePage("title", event.currentTarget.textContent ?? "")}>{currentPage.title}</h1>
+                  <h1 style={{ fontWeight: titleBold ? 800 : 500, textAlign: titleAlign }} contentEditable suppressContentEditableWarning onBlur={(event) => updatePage("title", event.currentTarget.textContent ?? "")}>{currentPage.title}</h1>
                   <p className="worksheet-subtitle" contentEditable suppressContentEditableWarning onBlur={(event) => updatePage("subtitle", event.currentTarget.textContent ?? "")}>{currentPage.subtitle}</p>
-                  <div className="student-fields"><span>Name <i /></span><span>Date <i /></span><span>Class <i /></span></div>
+                  {pageImage && <img className="inserted-page-image" src={pageImage} alt="Inserted page content" />}\n                  <div className="student-fields"><span>Name <i /></span><span>Date <i /></span><span>Class <i /></span></div>
                   <div className="worksheet-section-title"><span>01</span><strong>Warm-up</strong><small>Complete each question.</small></div>
                   <div className="question-list">
                     {rows.slice(0, 4).map((row, index) => <div className="question-row" key={index}><span className="question-number">{index + 1}.</span><span className="question-text">{row[1] || "Write a question here"}</span><span className="answer-line" /></div>)}
@@ -198,7 +231,7 @@ function App() {
 
         <aside className="right-sidebar">
           <div className="inspector-header"><span>PROPERTIES</span><button className="mini-icon"><PanelLeftClose size={16} /></button></div>
-          <div className="inspector-section"><div className="section-title">Page setup <ChevronDown size={14} /></div><label className="field-label">Page size<select defaultValue="A4"><option>A4 · 210 × 297 mm</option><option>A5 · 148 × 210 mm</option><option>Letter · 8.5 × 11 in</option></select></label><div className="field-grid"><label className="field-label">Width<input value="210 mm" readOnly /></label><label className="field-label">Height<input value="297 mm" readOnly /></label></div></div>
+          <div className="inspector-section"><div className="section-title">Page setup <ChevronDown size={14} /></div><label className="field-label">Page size<select value={pageSize} onChange={(event) => { setPageSize(event.target.value); setSaved(false); }}><option value="A4">A4 · 210 × 297 mm</option><option value="A5">A5 · 148 × 210 mm</option><option value="Letter">Letter · 8.5 × 11 in</option></select></label><div className="field-grid"><label className="field-label">Width<input value="210 mm" readOnly /></label><label className="field-label">Height<input value="297 mm" readOnly /></label></div></div>
           <div className="inspector-section"><div className="section-title">Appearance <ChevronDown size={14} /></div><div className="color-row"><span className="color-swatch" /><span>Paper background</span><button className="mini-icon"><ChevronDown size={14} /></button></div><div className="color-row"><span className="color-swatch accent" /><span>Accent color</span><button className="mini-icon"><ChevronDown size={14} /></button></div></div>
           <div className="inspector-section"><div className="section-title">Connected content <ChevronDown size={14} /></div><label className="toggle-row"><span>Show linked Excel table</span><input type="checkbox" checked={showDataTable} onChange={(event) => setShowDataTable(event.target.checked)} /></label><label className="toggle-row"><span>Show PrintMix fields</span><input type="checkbox" checked={showPrintMixValues} onChange={(event) => setShowPrintMixValues(event.target.checked)} /></label></div>
           <div className="inspector-section"><div className="section-title">Layout options <ChevronDown size={14} /></div><label className="toggle-row"><span>Show grid</span><input type="checkbox" checked={showGrid} onChange={(event) => setShowGrid(event.target.checked)} /></label><label className="toggle-row"><span>Show safe guides</span><input type="checkbox" checked={showGuides} onChange={(event) => setShowGuides(event.target.checked)} /></label></div>
