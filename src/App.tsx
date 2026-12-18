@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   AlignCenter, AlignLeft, ArrowLeft, ArrowRight, Bold, Check, ChevronDown,
   CircleHelp, Clipboard, Cloud, Download, FilePlus2, Grid3X3, Image,
@@ -33,7 +33,6 @@ function App() {
   const [activePage, setActivePage] = useState(1);
   const [documentName, setDocumentName] = useState("Fractions worksheet");
   const [zoom, setZoom] = useState(85);
-  const [selectedCell, setSelectedCell] = useState("B2");
   const [saved, setSaved] = useState(true);
   const [showGrid, setShowGrid] = useState(true);
   const [showGuides, setShowGuides] = useState(false);
@@ -55,14 +54,6 @@ function App() {
   }, []);
 
   const currentPage = pages.find((page) => page.id === activePage) ?? pages[0];
-
-  const formulaValue = useMemo(() => {
-    const match = selectedCell.match(/^([A-Z]+)(\d+)$/);
-    if (!match) return "";
-    const col = match[1].charCodeAt(0) - 65;
-    const row = Number(match[2]) - 2;
-    return rows[row]?.[col] ?? "";
-  }, [selectedCell, rows]);
 
   const updateRowCell = (rowIndex: number, colIndex: number, value: string) => {
     setRows((previous) => previous.map((row, index) =>
