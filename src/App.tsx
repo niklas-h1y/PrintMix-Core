@@ -214,7 +214,8 @@ function App() {
                   <div className="worksheet-kicker">PRACTICE WORKSHEET</div>
                   <h1 style={{ fontWeight: titleBold ? 800 : 500, textAlign: titleAlign }} contentEditable suppressContentEditableWarning onBlur={(event) => updatePage("title", event.currentTarget.textContent ?? "")}>{currentPage.title}</h1>
                   <p className="worksheet-subtitle" contentEditable suppressContentEditableWarning onBlur={(event) => updatePage("subtitle", event.currentTarget.textContent ?? "")}>{currentPage.subtitle}</p>
-                  {pageImage && <img className="inserted-page-image" src={pageImage} alt="Inserted page content" />}\n                  <div className="student-fields"><span>Name <i /></span><span>Date <i /></span><span>Class <i /></span></div>
+                  {pageImage && <img className="inserted-page-image" src={pageImage} alt="Inserted page content" />}
+                  <div className="student-fields"><span>Name <i /></span><span>Date <i /></span><span>Class <i /></span></div>
                   <div className="worksheet-section-title"><span>01</span><strong>Warm-up</strong><small>Complete each question.</small></div>
                   <div className="question-list">
                     {rows.slice(0, 4).map((row, index) => <div className="question-row" key={index}><span className="question-number">{index + 1}.</span><span className="question-text">{row[1] || "Write a question here"}</span><span className="answer-line" /></div>)}
