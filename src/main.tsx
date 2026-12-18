@@ -9,7 +9,8 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
 
 if ("serviceWorker" in navigator && import.meta.env.PROD) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js").catch((error) => {
+    const workerUrl = `${import.meta.env.BASE_URL}sw.js`;
+    navigator.serviceWorker.register(workerUrl).catch((error) => {
       console.error("PrintMix offline worker registration failed:", error);
     });
   });
