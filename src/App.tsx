@@ -40,6 +40,8 @@ function App() {
   const [showGrid, setShowGrid] = useState(true);
   const [showGuides, setShowGuides] = useState(false);
   const [rows, setRows] = useState(sampleRows);
+  const [showDataTable, setShowDataTable] = useState(true);
+  const [showPrintMixValues, setShowPrintMixValues] = useState(true);
 
   useEffect(() => {
     const stored = localStorage.getItem("printmix-document");
@@ -144,7 +146,7 @@ function App() {
           <div className="tool-separator" />
           <div className="tool-group">
             <button className="tool-button" onClick={addTextBlock}><Type size={18} /><span>Text</span></button>
-            <button className="tool-button" onClick={() => setShowGrid(!showGrid)}><Table2 size={18} /><span>Table</span></button>
+            <button className="tool-button" onClick={() => setShowDataTable(!showDataTable)}><Table2 size={18} /><span>{showDataTable ? "Hide table" : "Excel table"}</span></button>\n            <button className="tool-button" onClick={() => insertPrintMixValue("{{student.name}}")}><Sparkles size={18} /><span>PrintMix value</span></button>
             <button className="tool-button" onClick={() => setShowGuides(!showGuides)}><Shapes size={18} /><span>Guides</span></button>
             <button className="tool-button" onClick={() => setTab("Insert")}><Image size={18} /><span>Image</span></button>
           </div>
@@ -213,7 +215,7 @@ function App() {
                   <div className="question-list">
                     {rows.slice(0, 4).map((row, index) => <div className="question-row" key={index}><span className="question-number">{index + 1}.</span><span className="question-text">{row[1] || "Write a question here"}</span><span className="answer-line" /></div>)}
                   </div>
-                  <div className="worksheet-note"><Sparkles size={14} /><span>Take your time. Show your thinking.</span></div>
+                  {showDataTable && <section className="embedded-data-table"><div className="embedded-table-heading"><strong><Grid3X3 size={13} /> Linked Excel table</strong><span>Live data · {rows.length} rows</span></div><table><thead><tr>{["ID","Question","Answer","Difficulty","Topic"].map((heading) => <th key={heading}>{heading}</th>)}</tr></thead><tbody>{rows.slice(0, 5).map((row, rowIndex) => <tr key={rowIndex}>{row.map((cell, colIndex) => <td key={colIndex}><input aria-label={`Embedded table row ${rowIndex + 1} ${["ID","Question","Answer","Difficulty","Topic"][colIndex]}`} value={cell} onChange={(event) => updateRowCell(rowIndex, colIndex, event.target.value)} /></td>)}</tr>)}</tbody></table><div className="embedded-table-footer">Edit cells here or in the Data tab — both views update the same data.</div></section>}\n                  {showPrintMixValues && <div className="printmix-value-strip"><strong><Sparkles size={13} /> PrintMix fields</strong><span contentEditable suppressContentEditableWarning>{{"{{student.name}}"}}</span><span>{{"{{print.page}}"}}</span><span>{{"{{data.count}}"}}</span><button onClick={() => insertPrintMixValue("{{print.date}}")}>+ Insert date</button></div>}\n                  <div className="worksheet-note"><Sparkles size={14} /><span>Take your time. Show your thinking.</span></div>
                 </div>
                 <footer className="page-footer"><span>PRINTMIX CORE</span><span>PAGE {pages.findIndex((page) => page.id === activePage) + 1}</span></footer>
                 {showGuides && <div className="safe-guide">SAFE AREA</div>}
@@ -227,12 +229,12 @@ function App() {
           <div className="inspector-header"><span>PROPERTIES</span><button className="mini-icon"><PanelLeftClose size={16} /></button></div>
           <div className="inspector-section"><div className="section-title">Page setup <ChevronDown size={14} /></div><label className="field-label">Page size<select defaultValue="A4"><option>A4 · 210 × 297 mm</option><option>A5 · 148 × 210 mm</option><option>Letter · 8.5 × 11 in</option></select></label><div className="field-grid"><label className="field-label">Width<input value="210 mm" readOnly /></label><label className="field-label">Height<input value="297 mm" readOnly /></label></div></div>
           <div className="inspector-section"><div className="section-title">Appearance <ChevronDown size={14} /></div><div className="color-row"><span className="color-swatch" /><span>Paper background</span><button className="mini-icon"><ChevronDown size={14} /></button></div><div className="color-row"><span className="color-swatch accent" /><span>Accent color</span><button className="mini-icon"><ChevronDown size={14} /></button></div></div>
-          <div className="inspector-section"><div className="section-title">Layout options <ChevronDown size={14} /></div><label className="toggle-row"><span>Show grid</span><input type="checkbox" checked={showGrid} onChange={(event) => setShowGrid(event.target.checked)} /></label><label className="toggle-row"><span>Show safe guides</span><input type="checkbox" checked={showGuides} onChange={(event) => setShowGuides(event.target.checked)} /></label></div>
+          <div className="inspector-section"><div className="section-title">Connected content <ChevronDown size={14} /></div><label className="toggle-row"><span>Show linked Excel table</span><input type="checkbox" checked={showDataTable} onChange={(event) => setShowDataTable(event.target.checked)} /></label><label className="toggle-row"><span>Show PrintMix fields</span><input type="checkbox" checked={showPrintMixValues} onChange={(event) => setShowPrintMixValues(event.target.checked)} /></label></div>\n          <div className="inspector-section"><div className="section-title">Layout options <ChevronDown size={14} /></div><label className="toggle-row"><span>Show grid</span><input type="checkbox" checked={showGrid} onChange={(event) => setShowGrid(event.target.checked)} /></label><label className="toggle-row"><span>Show safe guides</span><input type="checkbox" checked={showGuides} onChange={(event) => setShowGuides(event.target.checked)} /></label></div>
           <div className="inspector-tip"><Sparkles size={16} /><div><strong>Print-ready by design</strong><p>Keep important content inside the safe area to avoid trimming.</p></div></div>
         </aside>
       </div>
 
-      <footer className="statusbar"><div className="status-left"><span><Check size={13} /> Ready</span><span>Page {pages.findIndex((page) => page.id === activePage) + 1} of {pages.length}</span><span>{showGrid ? "Grid on" : "Grid off"}</span></div><div className="status-right"><span>English (US)</span><span className="status-divider" /><span>{zoom}%</span><div className="zoom-track"><span style={{ width: `${zoom}%` }} /></div></div></footer>
+      <footer className="statusbar"><div className="status-left"><span><Check size={13} /> Ready</span><span>Page {pages.findIndex((page) => page.id === activePage) + 1} of {pages.length}</span><span>{rows.length} linked data rows</span><span>{showGrid ? "Grid on" : "Grid off"}</span></div><div className="status-right"><span>English (US)</span><span className="status-divider" /><span>{zoom}%</span><div className="zoom-track"><span style={{ width: `${zoom}%` }} /></div></div></footer>
     </main>
   );
 }
