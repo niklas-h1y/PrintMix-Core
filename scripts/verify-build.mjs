@@ -46,7 +46,8 @@ for (const reference of assetReferences) {
   }
 }
 
-const manifestReference = html.match(/<link[^>]+rel="manifest"[^>]+href="([^"]+)"/)?.[1];
+const manifestTag = html.match(/<link\\b(?=[^>]*\\brel="manifest")[^>]*>/)?.[0];
+const manifestReference = manifestTag?.match(/\\bhref="([^"]+)"/)?.[1];
 if (!manifestReference) {
   fail("index.html does not reference the web app manifest.");
 } else if (!existsSync(resolveOutputAsset(manifestReference))) {
