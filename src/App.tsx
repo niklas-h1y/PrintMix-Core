@@ -104,6 +104,10 @@ function App() {
     updatePage("subtitle", currentPage.subtitle + "  New text block.");
   };
 
+  const insertPrintMixValue = (token: string) => {
+    updatePage("subtitle", `${currentPage.subtitle} ${token}`.trim());
+  };
+
   return (
     <main className="app-shell">
       <header className="titlebar">
