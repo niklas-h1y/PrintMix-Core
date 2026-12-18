@@ -1,1 +1,14 @@
-{"name":"PrintMix — Classroom Document Studio","short_name":"PrintMix","description":"Create tests, worksheets, quizzes and classroom presentations.","start_url":"./","scope":"./","display":"standalone","background_color":"#f5f7fa","theme_color":"#17243a","icons":[{"src":"./printmix-icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]}
+{
+  "id": "/",
+  "name": "PrintMix Studio",
+  "short_name": "PrintMix",
+  "description": "A unified workspace for layouts, data and print production.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f5f6f8",
+  "theme_color": "#f5f6f8",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

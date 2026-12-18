@@ -1,23 +1,20 @@
-name: CI
+name: Build PrintMix
 on:
   push:
-    branches: [main]
+    branches: [main, "feature/**"]
   pull_request:
     branches: [main]
-permissions:
-  contents: read
+  workflow_dispatch:
+
 jobs:
-  build:
+  web-build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 9
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: pnpm
-      - run: pnpm install --no-frozen-lockfile
-      - run: pnpm typecheck
-      - run: pnpm build
+      - name: Install dependencies
+        run: npm install
+      - name: Type-check and build PWA
+        run: npm run build
