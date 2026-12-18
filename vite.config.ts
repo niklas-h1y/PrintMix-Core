@@ -1,15 +1,14 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
-const isGitHubActions =
+const configuredBase =
   (globalThis as typeof globalThis & {
     process?: { env?: Record<string, string | undefined> };
-  }).process?.env?.GITHUB_ACTIONS === "true";
+  }).process?.env?.VITE_BASE_PATH;
 
 export default defineConfig({
-  // GitHub Pages serves this project beneath /PrintMix-Core/.
-  // Relative asset URLs also keep the PWA usable in the Tauri desktop build.
-  base: isGitHubActions ? "/PrintMix-Core/" : "./",
+  // GitHub Pages supplies /PrintMix-Core/. Local and Tauri builds use relative assets.
+  base: configuredBase || "./",
   plugins: [react()],
   server: { host: "0.0.0.0", port: 1420, strictPort: true },
   clearScreen: false,
