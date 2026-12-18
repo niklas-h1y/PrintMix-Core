@@ -1,32 +1,52 @@
 # PrintMix Core
 
-A lightweight, browser-first workspace for creating professional classroom materials: tests, worksheets, quizzes and presentations.
+PrintMix is a professional, local-first workspace for creating classroom materials and print products. It combines a slide-oriented design canvas, spreadsheet-style data editing, and purpose-built print production tools.
 
-## Product direction
+## Product experience
 
-PrintMix is one focused application, not a collection of separate Office-style apps. The editor will be built specifically for printable teaching materials.
+- **Design Studio:** PowerPoint-inspired pages, layouts, text, shapes, images and reusable elements.
+- **Data Studio:** Excel-inspired editable grids for structured content, bulk changes and future variable-driven generation.
+- **Print Studio:** page sizes, margins, bleed/safe-area guides, print preview and production export.
+- **MixValues:** planned structured variables for generating differentiated copies and paired answer keys.
 
-### Core principles
+## Delivery targets
 
-- **PWA first:** usable on phones, tablets and desktop browsers.
-- **Own, maintainable codebase:** small dependencies and clear domain models.
-- **One editor:** text, shapes, tables and teacher-focused elements live together on a page.
-- **Print is a first-class feature:** reliable page layout and print preview.
-- **MixValues:** template variables are stored as structured data and regenerated for each printed copy. Generated answer keys stay paired with their versions.
-- **Local-first foundation:** documents are stored in the browser; no account is required for the initial version.
+One shared React + TypeScript application is delivered as:
+- An installable Progressive Web App (PWA), with an offline-capable app shell.
+- A Windows desktop application packaged with Tauri 2. No Android APK target.
 
 ## Development
 
-Requires Node.js 20+ and pnpm.
+Requires Node.js 20+ and Rust (for the Windows desktop build).
 
 ```bash
-pnpm install
-pnpm dev
+npm install
+npm run dev
 ```
 
-## Status
+Build the PWA:
 
-The repository is the clean foundation for PrintMix Core. The initial milestone establishes the PWA shell and a small, testable application structure. Editing, document persistence, print generation and MixValues will be added as independent modules.
+```bash
+npm run build
+npm run preview
+```
+
+Build the Windows application (on Windows, with the Tauri prerequisites installed):
+
+```bash
+npm run desktop:dev
+npm run desktop:build
+```
+
+## Architecture
+
+- `src/App.tsx` — editor shell and initial interaction model.
+- `src/styles.css` — design system and responsive workspace.
+- `src/main.tsx` — application bootstrap and service-worker registration.
+- `src-tauri/` — Tauri desktop wrapper.
+- `public/` — PWA manifest and offline service worker.
+
+The first milestone is the working editor foundation. Document persistence, full slide editing, spreadsheet formulas, MixValues generation and production-grade PDF export are planned as separate modules.
 
 ## License
 
