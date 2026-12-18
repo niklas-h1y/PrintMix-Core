@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  AlignCenter, AlignLeft, ArrowLeft, ArrowRight, Bold, Check, ChevronDown,
+  AlignCenter, ArrowLeft, ArrowRight, Bold, Check, ChevronDown,
   CircleHelp, Clipboard, Cloud, Download, FilePlus2, Grid3X3, Image,
-  LayoutTemplate, MoreHorizontal, MousePointer2, Palette, PanelLeftClose,
+  LayoutTemplate, MousePointer2, PanelLeftClose,
   Plus, Redo2, Save, Settings2, Shapes, Sparkles, Table2, Type,
-  Underline, Undo2, ZoomIn, ZoomOut
+  Undo2, ZoomIn, ZoomOut
 } from "lucide-react";
 
 type RibbonTab = "Home" | "Insert" | "Layout" | "Design" | "Data" | "Print";
