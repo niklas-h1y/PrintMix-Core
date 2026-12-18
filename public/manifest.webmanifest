@@ -1,14 +1,14 @@
 {
-  "id": "/",
+  "id": "./",
   "name": "PrintMix Studio",
   "short_name": "PrintMix",
   "description": "A unified workspace for layouts, data and print production.",
-  "start_url": "/",
-  "scope": "/",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#f5f6f8",
   "theme_color": "#f5f6f8",
   "icons": [
-    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ]
 }
