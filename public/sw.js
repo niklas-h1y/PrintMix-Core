@@ -1,4 +1,4 @@
-const CACHE_NAME = "printmix-shell-v3";
+const CACHE_NAME = "printmix-shell-v4";
 const APP_SHELL = ["./", "./manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
@@ -16,16 +16,27 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("fetch", (event) => {
-  if (event.request.method !== "GET") return;
-  const url = new URL(event.request.url);
+  const request = event.request;
+  if (request.method !== "GET") return;
+  const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  event.respondWith(
-    fetch(event.request).then((response) => {
-      if (response.ok) {
-        const copy = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+
+  // Never substitute the app's HTML document for a missing JS, CSS, or image asset.
+  event.respondWith((async () => {
+    try {
+      const response = await fetch(request);
+      if (response.ok && (request.mode === "navigate" || /\\.(?:js|css|svg|png|webp|ico|woff2?)$/i.test(url.pathname))) {
+        const cache = await caches.open(CACHE_NAME);
+        await cache.put(request, response.clone());
       }
       return response;
-    }).catch(() => caches.match(event.request).then((cached) => cached || caches.match("./")))
-  );
+    } catch {
+      if (request.mode === "navigate") {
+        return (await caches.match(request)) || (await caches.match("./"));
+      }
+      const cached = await caches.match(request);
+      if (cached) return cached;
+      return new Response("Offline asset unavailable", { status: 503, statusText: "Offline" });
+    }
+  })());
 });
