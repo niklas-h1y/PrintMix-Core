@@ -4,11 +4,13 @@ import {
   CircleHelp, Clipboard, Cloud, Download, FilePlus2, Grid3X3, Image,
   LayoutTemplate, MousePointer2, PanelLeftClose,
   Plus, Redo2, Save, Settings2, Shapes, Sparkles, Table2, Type,
-  Undo2, ZoomIn, ZoomOut
+  Undo2, ZoomIn, ZoomOut, Copy, Square, Trash2
 } from "lucide-react";
 
 type RibbonTab = "Home" | "Insert" | "Layout" | "Design" | "Data" | "Print";
 type Page = { id: number; name: string; title: string; subtitle: string };
+type CanvasObject = { id: number; type: "text" | "shape"; text: string; x: number; y: number; width: number; height: number; background: string; color: string; fontSize: number };
+type DragState = { id: number; mode: "move" | "resize"; startX: number; startY: number; x: number; y: number; width: number; height: number };
 
 const initialPages: Page[] = [
   { id: 1, name: "Cover page", title: "Fractions & Decimals", subtitle: "Mathematics · Practice worksheet" },
@@ -43,6 +45,10 @@ function App() {
   const [pageSize, setPageSize] = useState("A4");
   const [titleBold, setTitleBold] = useState(true);
   const [titleAlign, setTitleAlign] = useState<"left" | "center">("left");
+  const [canvasObjects, setCanvasObjects] = useState<CanvasObject[]>([]);
+  const [selectedObject, setSelectedObject] = useState<number | null>(null);
+  const dragRef = useRef<DragState | null>(null);
+  const objectIdRef = useRef(1);
   const historyRef = useRef<{ pages: Page[]; rows: string[][] }[]>([]);
   const futureRef = useRef<{ pages: Page[]; rows: string[][] }[]>([]);
   const imageInputRef = useRef<HTMLInputElement>(null);
@@ -58,12 +64,39 @@ function App() {
       if (project.documentName) setDocumentName(project.documentName);
       if (Array.isArray(project.pages) && project.pages.length > 0) setPages(project.pages);
       if (Array.isArray(project.rows)) setRows(project.rows);
+      if (Array.isArray((project as { objects?: CanvasObject[] }).objects)) setCanvasObjects((project as { objects: CanvasObject[] }).objects);
     } catch (error) {
       console.warn("Could not restore the saved PrintMix project:", error);
     }
   }, []);
 
   const currentPage = pages.find((page) => page.id === activePage) ?? pages[0];
+
+  const addCanvasObject = (type: CanvasObject["type"]) => {
+    const id = objectIdRef.current++;
+    setCanvasObjects((items) => [...items, { id, type, text: type === "text" ? "Double-click to edit text" : "", x: 82 + (items.length % 4) * 24, y: 170 + (items.length % 5) * 26, width: type === "text" ? 220 : 150, height: type === "text" ? 48 : 100, background: type === "shape" ? "#e9eaff" : "transparent", color: "#303643", fontSize: 18 }]);
+    setSelectedObject(id); setSaved(false);
+  };
+  const duplicateSelected = () => {
+    const original = canvasObjects.find((item) => item.id === selectedObject); if (!original) return;
+    const id = objectIdRef.current++; setCanvasObjects((items) => [...items, { ...original, id, x: original.x + 18, y: original.y + 18 }]); setSelectedObject(id); setSaved(false);
+  };
+  useEffect(() => {
+    const move = (event: PointerEvent) => {
+      const drag = dragRef.current; if (!drag) return;
+      const dx = (event.clientX - drag.startX) / (zoom / 100); const dy = (event.clientY - drag.startY) / (zoom / 100);
+      setCanvasObjects((items) => items.map((item) => item.id !== drag.id ? item : drag.mode === "move" ? { ...item, x: Math.max(0, drag.x + dx), y: Math.max(0, drag.y + dy) } : { ...item, width: Math.max(36, drag.width + dx), height: Math.max(28, drag.height + dy) }));
+    };
+    const stop = () => { if (dragRef.current) { dragRef.current = null; setSaved(false); } };
+    const keys = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null; if (target?.isContentEditable || target?.tagName === "INPUT" || target?.tagName === "TEXTAREA") return;
+      if ((event.key === "Delete" || event.key === "Backspace") && selectedObject !== null) { setCanvasObjects((items) => items.filter((item) => item.id !== selectedObject)); setSelectedObject(null); setSaved(false); }
+      else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "d") { event.preventDefault(); duplicateSelected(); }
+      else if (selectedObject !== null && event.key.startsWith("Arrow")) { event.preventDefault(); const step = event.shiftKey ? 10 : 1; setCanvasObjects((items) => items.map((item) => item.id !== selectedObject ? item : ({ ...item, x: Math.max(0, item.x + (event.key === "ArrowLeft" ? -step : event.key === "ArrowRight" ? step : 0)), y: Math.max(0, item.y + (event.key === "ArrowUp" ? -step : event.key === "ArrowDown" ? step : 0)) }))); setSaved(false); }
+    };
+    window.addEventListener("pointermove", move); window.addEventListener("pointerup", stop); window.addEventListener("keydown", keys);
+    return () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", stop); window.removeEventListener("keydown", keys); };
+  }, [zoom, selectedObject, canvasObjects]);
 
   const updateRowCell = (rowIndex: number, colIndex: number, value: string) => {
     recordHistory();
@@ -88,12 +121,12 @@ function App() {
   };
 
   const saveLocally = () => {
-    localStorage.setItem("printmix-document", JSON.stringify({ documentName, pages, rows, pageImage, pageSize }));
+    localStorage.setItem("printmix-document", JSON.stringify({ documentName, pages, rows, pageImage, pageSize, objects: canvasObjects }));
     setSaved(true);
   };
 
   const exportProject = () => {
-    const payload = JSON.stringify({ app: "PrintMix", version: 1, documentName, pages, rows, pageImage, pageSize }, null, 2);
+    const payload = JSON.stringify({ app: "PrintMix", version: 1, documentName, pages, rows, pageImage, pageSize, objects: canvasObjects }, null, 2);
     const url = URL.createObjectURL(new Blob([payload], { type: "application/json" }));
     const anchor = document.createElement("a");
     anchor.href = url;
@@ -156,7 +189,7 @@ function App() {
             <button className="tool-button" onClick={addTextBlock}><Type size={18}/><span>Text block</span></button>
             <button className="tool-button" onClick={() => setShowDataTable(true)}><Table2 size={18}/><span>Excel table</span></button>
             <button className="tool-button" onClick={() => { setShowPrintMixValues(true); insertPrintMixValue("{{student.name}}"); }}><Sparkles size={18}/><span>PrintMix value</span></button>
-            <button className="tool-button" onClick={() => imageInputRef.current?.click()}><Image size={18}/><span>Insert image</span></button>
+            <button className="tool-button" onClick={() => imageInputRef.current?.click()}><Image size={18}/><span>Insert image</span></button><button className="tool-button" onClick={() => addCanvasObject("text")}><Type size={18}/><span>Text box</span></button><button className="tool-button" onClick={() => addCanvasObject("shape")}><Square size={18}/><span>Rectangle</span></button>
             <input ref={imageInputRef} type="file" accept="image/*" hidden onChange={(event) => loadImage(event.target.files?.[0])}/>
           </div>}
           {tab === "Layout" && <div className="tool-group">
@@ -203,7 +236,7 @@ function App() {
         <section className="editor-area">
           <div className="canvas-toolbar">
             <div className="breadcrumb"><span>My projects</span><span className="crumb-slash">/</span><strong>{documentName}</strong></div>
-            <div className="canvas-actions"><button className="canvas-action"><MousePointer2 size={15} /> Select</button><button className="canvas-action"><ArrowLeft size={15} /><ArrowRight size={15} /></button><span className="canvas-divider" /><button className="icon-button" onClick={() => setZoom(Math.max(50, zoom - 5))}><ZoomOut size={16} /></button><span className="zoom-label">{zoom}%</span><button className="icon-button" onClick={() => setZoom(Math.min(125, zoom + 5))}><ZoomIn size={16} /></button></div>
+            <div className="canvas-actions"><button className="canvas-action active-tool"><MousePointer2 size={15} /> Select</button><button className="canvas-action" onClick={duplicateSelected} disabled={selectedObject === null}><Copy size={14} /> Duplicate</button><button className="canvas-action" onClick={() => { setCanvasObjects((items) => items.filter((item) => item.id !== selectedObject)); setSelectedObject(null); setSaved(false); }} disabled={selectedObject === null}><Trash2 size={14} /> Delete</button><span className="canvas-divider" /><button className="icon-button" onClick={() => setZoom(Math.max(50, zoom - 5))}><ZoomOut size={16} /></button><span className="zoom-label">{zoom}%</span><button className="icon-button" onClick={() => setZoom(Math.min(125, zoom + 5))}><ZoomIn size={16} /></button></div>
           </div>
 
             <div className={showGrid ? "canvas-stage show-grid" : "canvas-stage"}>
@@ -225,6 +258,12 @@ function App() {
                   <div className="worksheet-note"><Sparkles size={14} /><span>Take your time. Show your thinking.</span></div>
                 </div>
                 <footer className="page-footer"><span>PRINTMIX CORE</span><span>PAGE {pages.findIndex((page) => page.id === activePage) + 1}</span></footer>
+                {canvasObjects.map((item) => <div key={item.id} className={"canvas-object " + (selectedObject === item.id ? "is-selected " : "") + (item.type === "shape" ? "shape-object" : "text-object")}
+                  style={{ left: item.x, top: item.y, width: item.width, height: item.height, background: item.background, color: item.color, fontSize: item.fontSize }}
+                  onPointerDown={(event) => { if ((event.target as HTMLElement).dataset.resize) return; event.stopPropagation(); event.preventDefault(); setSelectedObject(item.id); dragRef.current = { id: item.id, mode: "move", startX: event.clientX, startY: event.clientY, x: item.x, y: item.y, width: item.width, height: item.height }; }}
+                  onDoubleClick={() => { if (item.type === "text") { const value = window.prompt("Edit text", item.text); if (value !== null) { setCanvasObjects((items) => items.map((entry) => entry.id === item.id ? { ...entry, text: value } : entry)); setSaved(false); } } }}>
+                  {item.type === "text" ? item.text : <span className="shape-label">Shape</span>}
+                  {selectedObject === item.id && <button className="resize-handle" data-resize="true" aria-label="Resize element" onPointerDown={(event) => { event.stopPropagation(); event.preventDefault(); dragRef.current = { id: item.id, mode: "resize", startX: event.clientX, startY: event.clientY, x: item.x, y: item.y, width: item.width, height: item.height }; }} />}</div>)}
                 {showGuides && <div className="safe-guide">SAFE AREA</div>}
               </article>
             </div>
@@ -232,7 +271,7 @@ function App() {
 
         <aside className="right-sidebar">
           <div className="inspector-header"><span>PROPERTIES</span><button className="mini-icon"><PanelLeftClose size={16} /></button></div>
-          <div className="inspector-section"><div className="section-title">Page setup <ChevronDown size={14} /></div><label className="field-label">Page size<select value={pageSize} onChange={(event) => { setPageSize(event.target.value); setSaved(false); }}><option value="A4">A4 · 210 × 297 mm</option><option value="A5">A5 · 148 × 210 mm</option><option value="Letter">Letter · 8.5 × 11 in</option></select></label><div className="field-grid"><label className="field-label">Width<input value="210 mm" readOnly /></label><label className="field-label">Height<input value="297 mm" readOnly /></label></div></div>
+          <div className="inspector-section"><div className="section-title">Selected element <ChevronDown size={14} /></div><p className="selection-help">Drag to move · drag the bottom-right handle to resize · double-click text to edit.</p><button className="tool-button" onClick={duplicateSelected}><Copy size={16}/> Duplicate element</button><button className="tool-button" onClick={() => { setCanvasObjects((items) => items.filter((item) => item.id !== selectedObject)); setSelectedObject(null); setSaved(false); }}><Trash2 size={16}/> Delete element</button></div><div className="inspector-section"><div className="section-title">Page setup <ChevronDown size={14} /></div><label className="field-label">Page size<select value={pageSize} onChange={(event) => { setPageSize(event.target.value); setSaved(false); }}><option value="A4">A4 · 210 × 297 mm</option><option value="A5">A5 · 148 × 210 mm</option><option value="Letter">Letter · 8.5 × 11 in</option></select></label><div className="field-grid"><label className="field-label">Width<input value="210 mm" readOnly /></label><label className="field-label">Height<input value="297 mm" readOnly /></label></div></div>
           <div className="inspector-section"><div className="section-title">Appearance <ChevronDown size={14} /></div><div className="color-row"><span className="color-swatch" /><span>Paper background</span><button className="mini-icon"><ChevronDown size={14} /></button></div><div className="color-row"><span className="color-swatch accent" /><span>Accent color</span><button className="mini-icon"><ChevronDown size={14} /></button></div></div>
           <div className="inspector-section"><div className="section-title">Connected content <ChevronDown size={14} /></div><label className="toggle-row"><span>Show linked Excel table</span><input type="checkbox" checked={showDataTable} onChange={(event) => setShowDataTable(event.target.checked)} /></label><label className="toggle-row"><span>Show PrintMix fields</span><input type="checkbox" checked={showPrintMixValues} onChange={(event) => setShowPrintMixValues(event.target.checked)} /></label></div>
           <div className="inspector-section"><div className="section-title">Layout options <ChevronDown size={14} /></div><label className="toggle-row"><span>Show grid</span><input type="checkbox" checked={showGrid} onChange={(event) => setShowGrid(event.target.checked)} /></label><label className="toggle-row"><span>Show safe guides</span><input type="checkbox" checked={showGuides} onChange={(event) => setShowGuides(event.target.checked)} /></label></div>
