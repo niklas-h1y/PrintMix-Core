@@ -18,3 +18,17 @@
 .embedded-data-table{margin-top:18px;max-height:230px;overflow:auto;overscroll-behavior:contain;border:1px solid #dfe3ef;border-radius:6px;overflow:hidden;background:#fff}.embedded-table-heading{height:30px;padding:0 9px;display:flex;align-items:center;justify-content:space-between;background:#f5f6fb;border-bottom:1px solid #e8eaf1;font-size:8px;color:#5961c8}.embedded-table-heading strong,.printmix-value-strip strong{display:flex;align-items:center;gap:5px}.embedded-table-heading span{color:#8b92a0}.embedded-data-table table{width:100%;border-collapse:collapse;table-layout:fixed}.embedded-data-table th{height:24px;text-align:left;background:#fafbfc;color:#858c99;font-size:7px;font-weight:700;padding:0 6px;border-bottom:1px solid #eceef2}.embedded-data-table td{border-bottom:1px solid #f0f1f4;border-right:1px solid #f0f1f4;padding:0}.embedded-data-table td input{width:100%;height:25px;border:0;outline:0;padding:0 6px;background:transparent;font-size:7px;color:#404754}.embedded-data-table td input:focus{background:#f4f5ff;box-shadow:inset 0 0 0 1px #6870d9}.embedded-table-footer{padding:6px 8px;font-size:7px;color:#9299a5;background:#fbfbfd}.printmix-value-strip{margin-top:9px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:7px;color:#777f8d}.printmix-value-strip strong{color:#5961c8}.printmix-value-strip span{padding:4px 6px;border:1px solid #e3e5f0;border-radius:4px;background:#f8f8ff;font-family:monospace;color:#6269bf}.printmix-value-strip button{border:0;background:transparent;color:#5961c8;font-size:7px}
 
 .inserted-page-image{display:block;max-width:100%;max-height:180px;object-fit:contain;margin:12px auto;border-radius:4px}.tool-button:disabled{opacity:.35;cursor:not-allowed}.tool-button select{max-width:70px;border:1px solid #e5e7ec;border-radius:4px;font-size:9px;background:#fff;color:#5e6572;padding:2px}.canvas-stage.show-grid{background-image:radial-gradient(#dce0e7 .8px,transparent .8px);background-size:16px 16px}.canvas-stage:not(.show-grid){background-image:none}
+
+
+/* PowerPoint-style movable canvas elements */
+.document-page{position:relative;overflow:visible}
+.canvas-object{position:absolute;z-index:5;display:flex;align-items:center;justify-content:flex-start;padding:8px;box-sizing:border-box;cursor:move;user-select:none;touch-action:none;border:1px solid transparent;white-space:pre-wrap;overflow:visible}
+.canvas-object.text-object{font-weight:600;line-height:1.3}
+.canvas-object.shape-object{border:1px solid #6870d9;border-radius:4px;justify-content:center;align-items:center}
+.canvas-object.is-selected{border:1px solid #5965df;outline:1px solid #5965df;outline-offset:1px}
+.canvas-object.is-selected:before{content:"";position:absolute;inset:-5px;border:1px solid #8b91ed;pointer-events:none}
+.resize-handle{position:absolute;right:-7px;bottom:-7px;width:13px;height:13px;border:2px solid #fff;border-radius:50%;background:#5965df;box-shadow:0 0 0 1px #5965df;cursor:nwse-resize;padding:0;touch-action:none}
+.shape-label{font-size:11px;color:#5961c8;pointer-events:none}
+.selection-help{font-size:9px;line-height:1.5;color:#858c99;margin:0 0 10px}
+.canvas-action:disabled{opacity:.35;cursor:not-allowed}
+.canvas-action.active-tool{color:#535bc4;border-color:#cfd2ff;background:#f6f6ff}
